@@ -1,9 +1,9 @@
 // package.grav — how apogee-storage connects itself to an app (apogee-package):
 // the local and public disks, s3 when a bucket is set; filesystems.default first.
 import "std"
-import "apogee-config"
-import "apogee-package"
-import "apogee-crypt"
+import { Config, Env } from "apogee-config"
+import { ApogeePackage, PackageContext, Packages } from "apogee-package"
+import { CryptKeys } from "apogee-crypt"
 import "storage.grav"
 import "s3.grav"
 

@@ -350,7 +350,7 @@ namespace apogee {
                 let res = self.send("DELETE", k, S3Disk.none(), null, "", null);
                 if (res.status != 204 && res.status != 200) { throw self.fail(res, "DELETE " + k); }
             }
-            return all.size() > 0;
+            return !all.isEmpty();
         }
 
         fn url(path: string) -> string {

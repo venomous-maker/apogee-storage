@@ -10,7 +10,7 @@
 //   Storage.fake("s3")          // in a test: an empty memory disk in its place
 import "std"
 import "std/net"
-import "apogee-crypt"
+import { InvalidSignature, MessageSigner } from "apogee-crypt"
 
 namespace apogee {
 
@@ -231,7 +231,7 @@ namespace apogee {
         fn deleteDirectory(directory: string) -> bool {
             let gone = self.files(directory, true);
             for (p in gone) { self.delete(p); }
-            return gone.size() > 0;
+            return !gone.isEmpty();
         }
         fn url(path: string) -> string { return self.baseUrl + Disk.clean(path); }
         fn temporaryUrl(path: string, ttlSeconds: long) -> string {
