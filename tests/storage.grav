@@ -47,6 +47,15 @@ fn exercise(d: Disk) {
     assert(d.delete("a.txt"))
     assert(!d.delete("a.txt"))
     assertEq(d.deleteMany(["copies/a.txt", "nope", "log.txt"]), 2)
+    d.put("m1.txt", "1")
+    d.put("m2.txt", "2")
+    assertEq(d.deleteMany("m1.txt", "nope", "m2.txt"), 2)
+    // names that only look like a file being written
+    d.put("a_b/page.tmpl", "t")
+    d.put("a_b/x.tmp_old", "t")
+    assertEq(Str.join(d.files("a_b", false), ","), "a_b/page.tmpl,a_b/x.tmp_old")
+    assertEq(Str.join(d.files("a_b", true), ","), "a_b/page.tmpl,a_b/x.tmp_old")
+    assert(d.deleteDirectory("a_b"))
     assert(d.deleteDirectory("docs"))
     assert(d.missing("docs/deep/c.txt"))
     assertEq(d.mimeType("pic.PNG"), "image/png")
@@ -146,4 +155,23 @@ test "calendar days and HTTP dates" {
     assertEq("${ymd[0]}-${ymd[1]}-${ymd[2]}", "2025-11-20")
     assertEq(S3Dates.httpDate("Sun, 30 Aug 2015 12:36:00 GMT"), 1440938160 as long)
     assertEq(S3Dates.httpDate("garbage"), 0 as long)
+}
+
+test "S3's XML listings are read" {
+    let xml = "<R><IsTruncated>false</IsTruncated><Contents><Key>a&amp;b.txt</Key><Size>1</Size></Contents>" +
+              "<Contents><Key>c.txt</Key></Contents><Contents><Size>3</Size></Contents><CommonPrefixes><Prefix>d/</Prefix></CommonPrefixes></R>"
+    assertEq(Str.join(S3Disk.blocks(xml, "Contents", "Key"), "|"), "a&b.txt|c.txt|")
+    assertEq(Str.join(S3Disk.blocks(xml, "CommonPrefixes", "Prefix"), "|"), "d/")
+    assertEq(S3Disk.blocks("<Contents><Key>cut", "Contents", "Key").size(), 0)
+    assertEq(S3Disk.tag(xml, "IsTruncated") + S3Disk.tag(xml, "Nope") + S3Disk.tag("<A>x", "A"), "false")
+}
+
+test "a file being written is not listed" {
+    let dir = scratch("partial")
+    let d = new LocalDisk(dir)
+    d.put("a.txt", "x")
+    new File(dir + "/a.txt.tmp123_4").write("half")
+    assertEq(Str.join(d.files("", false), ","), "a.txt")
+    assertEq(Str.join(d.allFiles(), ","), "a.txt")
+    Dir.removeAll(dir)
 }
