@@ -1,0 +1,18 @@
+// grav bench bench/storage.grav — reading an S3 listing, and signing.
+import "std"
+import "../src/all.grav"
+use apogee.*
+
+class B {
+    static xml: string = B.make()
+    static cfg: S3Disk = new S3Disk(S3Config.aws("bucket", "eu-west-1", "key", "secret"))
+    static n: long = 0
+    static fn make() -> string {
+        let sb = new StringBuilder()
+        sb.append("<ListBucketResult><IsTruncated>false</IsTruncated>")
+        for (i in 0..1000) { sb.append("<Contents><Key>uploads/2026/image-" + str(i) + ".png</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>&quot;d41d8cd98f00b204e9800998ecf8427e&quot;</ETag><Size>1234</Size><StorageClass>STANDARD</StorageClass></Contents>") }
+        return sb.append("</ListBucketResult>").toString()
+    }
+}
+bench "S3 listing: 1,000 keys" { B.n += S3Disk.blocks(B.xml, "Contents", "Key").size() }
+bench "S3 temporary URL" { B.n += B.cfg.temporaryUrl("uploads/2026/image.png", 300).length }

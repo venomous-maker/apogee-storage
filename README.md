@@ -53,7 +53,7 @@ bucket.
 | `put(path, text)`, `putBytes(path, bytes)`, `putFile(path, localFile)` | store (directories as needed) |
 | `get(path)`, `getBytes(path)`, `getOr(path, fallback)`, `download(path, localFile)` | read; `FileNotFoundError` when missing |
 | `exists`, `missing`, `size`, `lastModified`, `mimeType` | |
-| `delete(path)`, `deleteMany(paths)`, `deleteDirectory(dir)` | |
+| `delete(path)`, `deleteMany(path, ...)` (or a list), `deleteDirectory(dir)` | |
 | `copy(from, to)`, `move(from, to)`, `append(path, text)`, `prepend(path, text)` | |
 | `files(dir, recursive)`, `allFiles(dir)`, `directories(dir)` | paths from the top of the disk, sorted |
 | `url(path)` | the public URL |

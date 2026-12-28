@@ -393,22 +393,22 @@ namespace apogee {
             let open = "<" + name + ">";
             let a = Str.indexOf(xml, open);
             if (a < 0) { return ""; }
-            let b = Str.indexOf(xml[a + open.length..], "</" + name + ">");
-            return b < 0 ? "" : S3Disk.unescape(xml[a + open.length..a + open.length + b]);
+            let b = Str.indexFrom(xml, "</" + name + ">", a + open.length);
+            return b < 0 ? "" : S3Disk.unescape(xml[a + open.length..b]);
         }
         // The <inner> text of each <outer> element.
         static fn blocks(xml: string, outer: string, inner: string) -> Array<string> {
             let out = new Array<string>();
             let open = "<" + outer + ">";
             let close = "</" + outer + ">";
-            let rest = xml;
+            let from = 0;
             while (true) {
-                let a = Str.indexOf(rest, open);
+                let a = Str.indexFrom(xml, open, from);
                 if (a < 0) { break; }
-                let b = Str.indexOf(rest[a..], close);
+                let b = Str.indexFrom(xml, close, a);
                 if (b < 0) { break; }
-                out.push(S3Disk.tag(rest[a..a + b], inner));
-                rest = rest[a + b + close.length..];
+                out.push(S3Disk.tag(xml[a..b], inner));
+                from = b + close.length;
             }
             return out;
         }
