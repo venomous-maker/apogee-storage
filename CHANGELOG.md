@@ -6,6 +6,28 @@ compiler versions it builds with.
 
 ## Unreleased
 
+### Requirements
+
+- Needs grav 1.24.0 or later, for variadic methods.
+
+### Added
+
+- `deleteMany("a.txt", "b.txt")`: paths one by one, beside the form that takes a list.
+- `bench/storage.grav`.
+
+### Changed
+
+- Reading an S3 listing no longer copies the rest of the page for every key: about 30 times
+  faster for a page of 1,000.
+- A memory disk's `size()` no longer copies the file.
+
+### Fixed
+
+- A local disk left files out of `files()` and `allFiles()` when their name held `.tmp` and
+  their path a `_` (`mail_views/page.tmpl`). Only files being written
+  (`<name>.tmp<pid>_<n>`) are left out now.
+- A write that failed left its temporary file behind.
+
 ## 0.2.4 (2026-12-15)
 
 - Dependencies moved to their new releases: apogee-package 0.1.4, apogee-crypt 0.2.4.
