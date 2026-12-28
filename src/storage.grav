@@ -95,6 +95,11 @@ namespace apogee {
             for (p in paths) { if (self.delete(p)) { n += 1; } }
             return n;
         }
+        fn deleteMany(...paths: string) -> int {
+            let n = 0;
+            for (p in paths) { if (self.delete(p)) { n += 1; } }
+            return n;
+        }
         fn allFiles(directory: string = "") -> Array<string> { return self.files(directory, true); }
         // The MIME type its extension stands for ("application/octet-stream" if unknown).
         fn mimeType(path: string) -> string { return Mime.forPath(path); }
@@ -193,7 +198,14 @@ namespace apogee {
             return had;
         }
         fn copy(from: string, to: string) { self.putBytes(to, self.getBytes(from)); }
-        fn size(path: string) -> long { return self.getBytes(path).size() as long; }
+        fn size(path: string) -> long {
+            let p = Disk.clean(path);
+            self.lock.lock();
+            let b = self.files.getOr(p, null);
+            self.lock.unlock();
+            if (b == null) { throw new FileNotFoundError(p); }
+            return b.size() as long;
+        }
         fn lastModified(path: string) -> long {
             let p = Disk.clean(path);
             if (!self.exists(p)) { throw new FileNotFoundError(p); }
@@ -266,7 +278,7 @@ namespace apogee {
             Dir.create(Path.dirname(full));
             // Written beside it, then renamed over it: a reader never sees half a file.
             let tmp = full + ".tmp" + str(Process.pid()) + "_" + str(LocalDisk.counter.increment());
-            if (!new File(tmp).writeBinary(contents.toBinary())) { throw new StorageError("cannot write '${full}'"); }
+            if (!new File(tmp).writeBinary(contents.toBinary())) { new File(tmp).delete(); throw new StorageError("cannot write '${full}'"); }
             if (!new File(tmp).moveTo(full)) {
                 new File(tmp).delete();
                 throw new StorageError("cannot write '${full}'");
@@ -356,7 +368,14 @@ namespace apogee {
             try { return self.signer.unsign(signature, "storage-url") == Disk.clean(path) + "|" + expires; }
             catch (e: InvalidSignature) { return false; }
         }
-        private static fn isTemp(p: string) -> bool { return Str.contains(Path.basename(p), ".tmp") && Str.contains(p, "_"); }
+        // Whether `p` is a file putBytes is still writing: "<name>.tmp<pid>_<counter>".
+        private static fn isTemp(p: string) -> bool {
+            let at = Str.lastIndexOf(p, ".tmp");
+            if (at < 0) { return false; }
+            let rest = p[at + 4..];
+            let bar = Str.indexOf(rest, "_");
+            return bar > 0 && Str.isDigits(rest[..bar]) && Str.isDigits(rest[bar + 1..]);
+        }
         // Each segment percent-encoded, the slashes kept.
         static fn encodePath(p: string) -> string {
             let segs = new Array<string>();
